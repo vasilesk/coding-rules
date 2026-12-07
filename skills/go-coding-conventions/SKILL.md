@@ -99,7 +99,8 @@ var ErrUnexpectedDocumentStatus = errors.New("unexpected document status")
 
 - File contents
   - Order declarations by their importance to a reader of the API, not by their kind: a file opens with what it exists for, and technical details come last
-    - The file starts with its main exported entity: the type the file is named after or the package exists for (in a port package, the port interface). It is followed by its constructor, then exported methods, then unexported methods
+    - The file starts with the block of its main exported entity: the type the file is named after or the package exists for (in a port package, the port interface). The block holds, in order: the entity; sentinel errors that are part of its contract (its method comments refer to them, so they stay next to the contract); types that appear only in the constructor's signature (`Config`, `Option`), without which the constructor cannot be read; the constructor; exported methods, then unexported methods
+    - When the main entity is an interface implemented in the same package, the implementing type and its methods take the place of the methods, ahead of other exported types: the constructor returns it, and a reader looking for the entity's behaviour goes there
     - Other exported types follow, each as a block: the type, its exported constants (enum values), its constructors and functions returning it (such as `Err` returning a field), then its methods
     - Unexported code goes last: helper functions, then unexported types with their methods (implementations of interfaces, `slog.LogValuer` and the like). An unexported interface used by a field of such a type is declared right above that type
     - An unexported constant or variable is declared right above its only user; one used in several places opens the unexported section. It never opens the file: a service value at the top hides the API behind it

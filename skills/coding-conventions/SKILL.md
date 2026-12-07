@@ -26,7 +26,10 @@ description: "Language-agnostic coding conventions — DRY and single responsibi
   - Values fixed in source code (enum members, well-known values, error values) are an exception. Inside the type's package, which owns the invariant, they may be declared directly, bypassing the constructor; a test that runs each of them through the constructor is advisable. Anywhere, including outside that package, they may be built through the constructor once at program initialization, in a way that stops the program on failure, so an invalid value fails at startup, not while serving a request. Outside the type's package this is the only way. Either way the value is not built where it is used: a constructor call there adds an error path that cannot fire.
 - Documentation:
   - All comments should be in English
-  - Public API (exported functions, types, methods) must be documented. A method implementing a documented interface method is covered by the interface's comment (see below)
+  - Public API (exported functions, types, methods) must be documented, except where a comment could only restate the declaration:
+    - a method implementing a documented interface method, the standard ones included (`String`, `Error`, `UnmarshalJSON`): the interface's comment covers it (see below)
+    - a constructor that only checks the invariant stated on its type: the invariant is stated once, on the type, so the two places cannot diverge
+    - an enum member whose name is its meaning; the enum type is still documented
   - A comment explains what the code cannot say: the contract, invariants, why it is built this way in terms of the entity's own properties, non-obvious ordering, units, inclusive/exclusive bounds. Do not restate the name or narrate the body: a retelling adds nothing the code does not say and goes stale with the first change of the code
 ```
 ✅ Good: "the half-open window [From, To) of source item dates that one aggregation run merged into a document"
@@ -34,6 +37,12 @@ description: "Language-agnostic coding conventions — DRY and single responsibi
 ❌ Bad:  "aggregation period" (for AggregationPeriod)
 ❌ Bad:  "set document id"
 ❌ Bad:  "maps the error: an unknown ID first, then an entity the stage does not take, and anything else as a failure"
+```
+  - A reason is stated through the properties of the code it is attached to, not by arguing with an alternative the code does not contain ("not X, which…", "unlike Y"): such a comment depends on the other entity's meaning and goes stale when it changes. Which options were weighed belongs in the commit message or the MR description. When a reader would expect the other way, make the difference visible in the code (a name, a type, a function of its own)
+```
+✅ Good: "a refused secret means the secret itself is invalid: retrying with a new access token does not help"
+✅ Good: "the body stays out of the error: it may carry the token"
+❌ Bad:  "a refused secret is not ErrUnauthorized, which is about the access token"
 ```
   - A comment says what the entity is and what it guarantees, never who uses it or which feature needs it: no callers, consumers, tests, services or tickets (except `TEMPORARY` markers). Check: the comment must stay true if a second, unrelated caller appears. Why the code exists in the project goes to the commit message or the MR description. An access restriction or a switch the code itself enforces (an authorization check, a configuration flag) is a property of the entity, not a caller, and belongs in the comment: "restricted to autotest clients" stays true when a new caller appears, "used by some-system-tests" does not
 ```
@@ -66,6 +75,7 @@ description: "Language-agnostic coding conventions — DRY and single responsibi
 - Testing:
   - Keep tests that need real infrastructure (database, network services) separate from unit tests, so the default test run stays hermetic
   - Add a message to assertions whose intent is not obvious from the compared values
+  - A deliberate choice a reader might undo (an error kind, a field kept out of a log or an error) is pinned by a test: a comment explains the choice but does not stop the change
 - Database:
   - Use migrations for schema changes
   - Follow naming conventions:
