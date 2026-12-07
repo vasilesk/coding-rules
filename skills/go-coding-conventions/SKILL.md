@@ -1,9 +1,9 @@
 ---
 name: go-coding-conventions
-description: "Go-specific coding conventions on top of `coding-conventions` — ctx propagation, pointer vs value receivers, mo.Option for optional values, named ID and enum types, an injected clock instead of time.Now, samber/lo over loops, error wrapping with gerund messages and sentinel errors, iter.Seq streaming in batch processing, testify suites and go.uber.org/mock, build tags for infrastructure tests, order of declarations in a file and splitting a package into files, named result parameters, params structs and functional options for partial updates. Use whenever writing, reviewing, or refactoring Go code (*.go, *_test.go). Not for package layout or dependencies between packages — use `go-hexagonal-architecture`."
+description: "Go-specific coding conventions on top of `coding-conventions` — ctx propagation, pointer vs value receivers, mo.Option for optional values, named ID and enum types, an injected clock instead of time.Now, samber/lo over loops, error wrapping with gerund messages and sentinel errors, iter.Seq streaming in batch processing, testify suites and go.uber.org/mock, build tags for infrastructure tests, order of declarations in a file and splitting a package into files, named result parameters, params structs and functional options for partial updates. Use whenever writing, reviewing, or refactoring Go code (*.go, *_test.go), and load `coding-conventions` alongside: this skill extends it and does not repeat its rules. Not for package layout or dependencies between packages — use `go-hexagonal-architecture`."
 ---
 
-Architecture rules (ports, where interfaces live, compile-time checks, dependency directions) are in the `go-hexagonal-architecture` skill; language-agnostic rules (objects and constructors, comment content, logging, early returns) are in `coding-conventions`. This skill covers what is specific to Go code.
+Load the `coding-conventions` skill too, if it is not loaded yet: this skill covers only what is specific to Go, and the language-agnostic rules (objects and constructors, comment content, logging, early returns, database schema) apply to Go code as well without being repeated here. Architecture rules (ports, where interfaces live, compile-time checks, dependency directions) are in the `go-hexagonal-architecture` skill.
 
 - Codestyle:
   - Pass ctx through functions/methods to ensure proper cancellation propagation and deadline handling
@@ -52,7 +52,10 @@ for _, row := range rows {
 - Comments:
   - Follow godoc conventions
   - Use // instead of /* */
-  - State what a package is for in the doc comment on its `package` clause (`// Package billing ...`), in one file of the package
+  - A doc comment is the comment directly above a declaration, with no blank line between (the rule on placement is in `coding-conventions`). `go doc` and gopls show nothing else, so:
+    - inside an interface, document each method on its own: a comment block separated from the methods by a blank line is attached to nothing and is dropped even from the interface's own documentation
+    - methods sharing a contract state it on each, or refer to the one stated in full ("the IDs are checked as by EnrichDocuments"); a shared preamble above them is not shown
+    - a comment between the imports and the first declaration documents nothing: what the package is for goes on the `package` clause (`// Package billing ...`), in one file of the package; what an operation does goes on the operation
 
 - Error handling:
   - Always handle errors explicitly

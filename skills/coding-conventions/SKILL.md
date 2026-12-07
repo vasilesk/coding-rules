@@ -35,18 +35,24 @@ description: "Language-agnostic coding conventions — DRY and single responsibi
 ❌ Bad:  "set document id"
 ❌ Bad:  "maps the error: an unknown ID first, then an entity the stage does not take, and anything else as a failure"
 ```
-  - A comment says what the entity is and what it guarantees, never who uses it or which feature needs it: no callers, consumers, tests, services or tickets (except `TEMPORARY` markers). Check: the comment must stay true if a second, unrelated caller appears. Why the code exists in the project goes to the commit message or the MR description
+  - A comment says what the entity is and what it guarantees, never who uses it or which feature needs it: no callers, consumers, tests, services or tickets (except `TEMPORARY` markers). Check: the comment must stay true if a second, unrelated caller appears. Why the code exists in the project goes to the commit message or the MR description. An access restriction or a switch the code itself enforces (an authorization check, a configuration flag) is a property of the entity, not a caller, and belongs in the comment: "restricted to autotest clients" stays true when a new caller appears, "used by some-system-tests" does not
 ```
-✅ Good: "processes only the given IDs, so concurrent calls never touch each other's documents"
+✅ Good: "processes only the given IDs: calls with disjoint IDs do not touch each other's documents"
 ❌ Bad:  "so that parallel autotests do not process each other's documents"
 ❌ Bad:  "the outcome of an autotest pipeline stage"
 ```
+  - A guarantee stated in a comment holds for every input the signature admits. When it holds only under a condition, the comment names the condition (disjoint IDs above, not "concurrent calls never touch each other"). An unconditional "never" or "always" that the code does not enforce is worse than no comment: callers rely on it
   - Domain and service comments do not mention transport, clients or entry points (gRPC, HTTP, CLI): these layers do not know what sits above them, and their comments should not either
   - A comment outside a function body documents the declaration right below it, the module or package declaration included: what an operation does to the data goes on the operation, what a value holds goes on its type, what a package is for goes on the package. Documentation tools and IDE hovers show only such comments; a comment attached to no declaration is read only by someone scrolling the file
 ```
 ❌ Bad: "a failed document is not rolled back" on the result type instead of the stage that produced it
 ```
-  - An interface method comment states the contract that holds for any implementation: inputs, outputs, errors, guarantees. An implementation does not repeat the contract; it documents only how the contract is achieved (transactions, batching, order of checks), and only when that is not obvious from the code
+  - An interface method comment states the contract that holds for any implementation: inputs, outputs, errors, guarantees. The contract is everything a caller can observe: which inputs are a no-op and which fail, whether the operation is all-or-nothing, whether a call may be repeated. An implementation does not repeat the contract; it documents only how the contract is achieved (transactions, batching, order of checks), and only when that is not obvious from the code
+```
+✅ Good, on the interface: "either every item is converted or none: an unknown ID or a missing rate fails the call before anything is stored"
+❌ Bad, on the interface:  "writes all items in one transaction"
+```
+  - When one contract is stated in two layers (an API service over a domain interface), each states it in its own terms: the API in its codes and fields, the domain in its errors and result types. A change of behaviour updates both: the copy left behind keeps promising the old behaviour
   - Mark temporary code with `TEMPORARY (<ticket>)`, the reason it exists and the condition under which it can be deleted
   - Include examples for non-obvious behaviors
   - All comments in function bodies (not in doc comments) should start with a small letter (except mentioning of some named entities)

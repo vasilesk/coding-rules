@@ -13,6 +13,7 @@ This repository is the `coding-rules` Claude Code plugin with Agent Skills in th
 - `description` is the only text read before a skill is loaded: state what the skill covers, then when to use it, with concrete terms. Quote it — a `: ` inside breaks YAML silently.
 - Do not describe steps of a workflow in `description`, or the agent acts on it and skips the body.
 - Each rule lives in one skill; others reference it by name (`go-coding-conventions` refers to `coding-conventions` instead of repeating it).
+- A skill that builds on another tells the agent to load it, in `description` ("load `coding-conventions` alongside") and in the first line of the body ("Load the `coding-conventions` skill too, if it is not loaded yet"). A mention such as "on top of" or "the rules are in" reads as background: the agent that loaded the more specific skill takes it for the whole set and never opens the base one.
 - Give the reason with the rule, so the agent can apply it to cases the rule does not name.
 - Keep `SKILL.md` under ~250 lines; move long examples to `references/`.
 
