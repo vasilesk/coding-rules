@@ -10,7 +10,7 @@ Load the `coding-conventions` skill too, if it is not loaded yet: this skill cov
   - Prefer pointer receivers for services, repos, mutable structs, etc.
   - Prefer value receivers for immutable structs
   - Prefer passing parameters by value rather than by pointer when possible
-  - Use `mo.Option[T]` for optional values (fields, parameters, cursors) instead of pointers or zero-value sentinels; name variables holding an Option or Result with the `maybe` prefix, so that the unwrapped value takes the plain name (`doc, ok := maybeDoc.Get()`). Struct fields and functions go without the prefix: their signature already shows the type
+  - Use `mo.Option[T]` for optional values (fields, parameters, cursors) instead of pointers or zero-value sentinels; name variables holding an Option or Result with the `maybe` prefix, so that the unwrapped value takes the plain name (`doc, ok := maybeDoc.Get()`). Struct fields, function names and function parameters go without the prefix: the declaration already shows the type
   - Declare identifiers and enums as named types (`type DocumentID uuid.UUID`, `type Status string`) with `String()` and behaviour-describing predicates (`role.Superseded()`)
   - Declare fixed values of a type with an invariant (see `coding-conventions`) as follows:
     - anywhere: a package-level `var` initialized with `lo.Must(NewX(...))`; outside the type's package this is the only option
