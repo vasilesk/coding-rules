@@ -22,8 +22,12 @@ description: "Language-agnostic coding conventions — DRY and single responsibi
   - Write a constructor when it adds something: validation, derived fields, generated values (IDs). A constructor that only copies its arguments into fields adds nothing over direct initialization with named fields
   - A function fully populates the data it returns. Filling an object step by step after creation is a rare exception (e.g. a builder local to one function), not a way to pass data between functions
   - Give identifiers and enumerations their own types instead of passing bare strings or UUIDs, so that values of different meaning cannot be mixed up
-  - A type with an invariant beyond its base type (non-empty, a format, a range) has a constructor that validates it. Values known only at runtime (data from outside: gRPC/HTTP, the database, config, files; values assembled by code) are created only through that constructor: never by a literal, a zero value or a conversion from the base type (Key(s)), even where the language allows it. The type may stay a plain named type over a primitive: the rule is a convention, to be enforced by a linter. Absence of such a value is an optional, never the zero value.
+  - A type with an invariant beyond its base type (non-empty, a format, a range) has a constructor that validates it. If you are about to write the invariant in a comment ("never empty"), add the constructor as well: a comment does not stop anyone from creating an invalid value
+  - Values of such a type known only at runtime (data from outside: gRPC/HTTP, the database, config, files; values assembled by code) are created only through that constructor: never by a literal, a zero value or a conversion from the base type (Key(s)), even where the language allows it. The type may stay a plain named type over a primitive
   - Values fixed in source code (enum members, well-known values, error values) are an exception. Inside the type's package, which owns the invariant, they may be declared directly, bypassing the constructor; a test that runs each of them through the constructor is advisable. Anywhere, including outside that package, they may be built through the constructor once at program initialization, in a way that stops the program on failure, so an invalid value fails at startup, not while serving a request. Outside the type's package this is the only way. Either way the value is not built where it is used: a constructor call there adds an error path that cannot fire.
+  - Represent an absent value with an optional, never with a zero, empty or partly filled object. This holds for any type, with an invariant or not
+  - Check that a value is present before using it: do not substitute an empty object and read its fields, even if the result is ignored later when the value turns out to be absent. Such code is correct only as long as the empty object happens to give the right answer, and a changed condition breaks it silently
+  - When the language requires returning some value next to an error or a "not found" flag, return an empty one; the caller must not read it
 - Documentation:
   - All comments should be in English
   - Public API (exported functions, types, methods) must be documented, except where a comment could only restate the declaration:
@@ -85,8 +89,7 @@ description: "Language-agnostic coding conventions — DRY and single responsibi
    - Use appropriate indexes
    - Use created_at and updated_at fields when creating tables, NOW() for DEFAULT for them
    - Use UUID type for identifiers, by default they should be uuid v4
-   - Prefer NOT NULL where applicable
-   - Prefer empty values over NULL values (especially for text columns)
+   - Make a column NOT NULL unless the value can really be absent; an absent value is NULL, not an empty string, a zero or a special date. A NULL makes comparisons (`<>`, `NOT IN`) silently skip rows, so do not allow it without need
    - Avoid adding/using foreign keys
    - Prefer TEXT over VARCHAR
 - Configuration:
