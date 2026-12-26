@@ -20,7 +20,7 @@ return ok && subscription.ExpiresAt.After(now)
 // ❌ Bad: reads a subscription that does not exist; correct only because the zero time is in the past
 return maybeSubscription.OrEmpty().ExpiresAt.After(now)
 ```
-  - Declare identifiers and enums as named types (`type DocumentID uuid.UUID`, `type Status string`) with `String()` and behaviour-describing predicates (`role.Superseded()`)
+  - Declare identifiers and enums as named types (`type DocumentID uuid.UUID`, `type Status string`) with `String()`, `UUID()` for an ID over a UUID, and behaviour-describing predicates (`role.Superseded()`). Outside the type's package get the base value through these methods, not by a conversion: `id.UUID()` rather than `uuid.UUID(id)`, `option.Map(DocumentID.UUID)(maybeID).ToPointer()` rather than `(*uuid.UUID)(maybeID.ToPointer())`
   - Declare fixed values of a type with an invariant (see `coding-conventions`) as follows:
     - anywhere: a package-level `var` initialized with `lo.Must(NewX(...))`; outside the type's package this is the only option
     - inside the type's package, also directly: a typed constant over a primitive (`const KeyVAT Key = "vat"`) or a package-level `var` with a struct literal, error values included. A conversion `Key(x)` is allowed only for a constant expression; anything else goes through the constructor
@@ -37,7 +37,7 @@ return maybeSubscription.OrEmpty().ExpiresAt.After(now)
 // ✅ Good
 for _, row := range rows {
     if err := s.importRow(ctx, row); err != nil {
-        return fmt.Errorf("importing row %d: %w", row.Line, err)
+        return fmt.Errorf("importing row: %w", err)
     }
 }
 
