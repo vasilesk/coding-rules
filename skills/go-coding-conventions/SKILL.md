@@ -113,7 +113,7 @@ var ErrUnexpectedDocumentStatus = errors.New("unexpected document status")
     - Other exported types follow, each as a block: the type, its exported constants (enum values), its constructors and functions returning it (such as `Err` returning a field), then its methods
     - Unexported code goes last: helper functions, then unexported types with their methods (implementations of interfaces, `slog.LogValuer` and the like). An unexported interface used by a field of such a type is declared right above that type
     - An unexported constant or variable is declared right above its only user; one used in several places opens the unexported section. It never opens the file: a service value at the top hides the API behind it
-  - Split a package into files by topic: the file named after the package holds its main type, and a cohesive group of supporting types with their helpers (`field.go` with `KeyValue`, `KV`, `Err` and the conversion to `slog.Attr`) may live in a file of its own. Do not split by kind (`types.go`, `consts.go`) or force one type per file: a file is read as one topic
+  - Split a package into files by topic: the file named after the package holds its main type, and a cohesive group of supporting types with their helpers (`field.go` with `KeyValue`, `KV`, `Err` and the conversion to `slog.Attr`) may live in a file of its own. Do not split by kind (`types.go`, `consts.go`, `mappers.go`) or force one type per file: a file is read as one topic
   - Avoid redundant package names in methods/types (e.g., use List() instead of ListObjects() in the object package, `billing.Store` instead of `billing.BillingStore`)
   - Use consistent parameter ordering (ctx first, ID second, options last)
 ```go

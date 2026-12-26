@@ -98,8 +98,14 @@ Code used by several contexts goes to one of three places, chosen by what it kno
 ## Data Formats
 
 - Domain types describe the business, not a representation: no struct tags, no `MarshalJSON`/`UnmarshalJSON`, no `Scan`/`Value`, no protobuf conversions. Encoding is part of a transport, and the core does not know about transports.
-- Each adapter owns the format of its side: an HTTP handler owns the API the service exposes, a client implementation owns the API it calls, a `postgres` repo owns the table rows. The adapter declares types for its format next to the code that uses them and translates at the boundary. These are either DTO structs or, when the shapes match and the domain type is flat, a named type over the domain type with codec methods (`type wireModel domain.Model` with `MarshalJSON`, converted as `wireModel(m)`).
+- Each adapter owns the format of its side: an HTTP handler owns the API the service exposes, a client implementation owns the API it calls, a `postgres` repo owns the table rows. The adapter declares types for its format, DTOs, and translates at the boundary. A DTO is either a struct or, when the shapes match and the domain type is flat, a named type over the domain type with codec methods (`type modelDTO domain.Model` with `MarshalJSON`, converted as `modelDTO(m)`).
 - A named type replaces the codec of its own level only: nested domain types keep their default encoding, so renaming a field of a nested type in the domain would silently change the format. A domain type that contains other domain structs, slices or maps of them is therefore always translated through DTO structs.
+- A DTO is named `{type}DTO` and the unexported functions translating it `{type}ToDTO` and `{type}FromDTO`, in every adapter and for any format; generated types (sqlc, protobuf) keep their own names.
+```go
+func characterToDTO(c domain.Character) characterDTO
+func characterFromDTO(dto characterDTO) (domain.Character, error)
+```
+- A DTO and both its functions live in the same file. The main file of the adapter (`repo.go`, `client.go`) is left with the calls to the dependency.
 - Formats that coincide today are still declared separately in each adapter. The API a proxy serves and the API it calls are different contracts, and adding a second upstream with another format must not touch the domain or the other adapter.
 - Data the core carries without interpreting it (fields a proxy forwards as is, a payload it relays) stays in the domain as opaque values (`json.RawMessage`, `[]byte`). The core neither parses nor produces them; only adapters do.
 - Codec helpers shared by adapters go to `pkg` (a generic library) or `platform` (project conventions), and only adapters use them.
