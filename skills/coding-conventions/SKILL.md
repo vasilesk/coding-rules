@@ -34,6 +34,7 @@ description: "Language-agnostic coding conventions — DRY and single responsibi
     - a method implementing a documented interface method, the standard ones included (`String`, `Error`, `UnmarshalJSON`): the interface's comment covers it (see below)
     - a constructor that only checks the invariant stated on its type: the invariant is stated once, on the type, so the two places cannot diverge
     - an enum member whose name is its meaning; the enum type is still documented
+    - an interface or its method whose name and signature already say everything (`Now() time.Time`)
   - A comment explains what the code cannot say: the contract, invariants, why it is built this way in terms of the entity's own properties, non-obvious ordering, units, inclusive/exclusive bounds. Do not restate the name or narrate the body: a retelling adds nothing the code does not say and goes stale with the first change of the code
 ```
 ✅ Good: "the half-open window [From, To) of source item dates that one aggregation run merged into a document"
