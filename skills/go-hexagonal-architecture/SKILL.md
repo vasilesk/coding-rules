@@ -49,7 +49,7 @@ Dependencies point inwards: adapters depend on the core, never the other way aro
 
 | Package | May import |
 |---|---|
-| `kernel/{concept}` | stdlib, small utility libraries (uuid, lo, mo), other `kernel/*` packages |
+| `kernel/{concept}` | stdlib, small utility libraries, other `kernel/*` packages |
 | `{context}/domain` | stdlib, `kernel/*`, small utility libraries |
 | `{context}/service` | stdlib, own `domain`, `kernel/*`, own port packages (`repo/{name}`, `client/{name}`, extension points), small utility libraries (including a clock), logging and tracing APIs |
 | port packages (`repo/{name}`, `client/{name}`, extension points) | stdlib, own `domain`, `kernel/*`, small utility libraries |
@@ -61,9 +61,11 @@ Dependencies point inwards: adapters depend on the core, never the other way aro
 | `workflow/*` | services and domains of the contexts it orchestrates, `kernel/*`, the libraries a service may use |
 | `cmd/*`, `bootstrap` | anything |
 
+- “Small utility libraries” in the table are third-party ones (uuid, lo, mo) and utilities from `pkg/*` alike.
 - `service` never imports implementation subfolders (`postgres`, `http`, ...), only port packages.
-- `domain`, `service` and port packages never import `platform/*` or `pkg/*`: the core does not know about transports.
-- Logging, tracing and the clock are not transports: a service writes logs, opens spans and reads the time through the APIs of these libraries, injected by the wiring. Their setup (exporters, log sinks, observability middleware) is infrastructure and stays in `platform` and the wiring.
+- `kernel`, `domain`, `service` and port packages never import `platform/*`: the core does not know about transports.
+- For the core, a `pkg/*` package is the same as a third-party library: what it does decides, not where it lives, since moving it to its own repository would change nothing in the architecture. The core may import small utilities (helpers for slices, options, iterators) and, in a service, a clock and logging and tracing APIs. It never imports packages about transports, encodings or process setup (an SSE reader, JSON helpers, config loading, graceful shutdown).
+- Logging, tracing and the clock are not transports: a service writes logs, opens spans and reads the time through the APIs of these libraries, third-party or from `pkg`, injected by the wiring. Their setup (exporters, log sinks, observability middleware) is infrastructure and stays in `platform` and the wiring.
 - `kernel/*` and `platform/*` import nothing from contexts.
 - One context imports another only from `client/{name}/inprocess` or from `workflow`.
 - Imports between project packages and the ban on transports in the core are enforced by linters in CI (see “Enforcing the Rules”). The rest of the rules — which third-party libraries a layer may use, data formats, services as the only entry to the core — are checked in review.
@@ -82,7 +84,7 @@ Code used by several contexts goes to one of three places, chosen by what it kno
 - Only small, stable types go to `kernel`, and their behavior means the same in every context: validating a country code, adding two amounts of one currency, formatting an address. Rules that belong to one context stay in its `domain`, even when they work on `kernel` types: how an invoice rounds its tax, which countries a product is sold in. A type without its own behavior is not a reason to create a new bounded context.
 - `platform` is the place for code that every adapter of the same kind would otherwise duplicate: an HTTP client to an upstream API used by adapters of two contexts, the error-writing helper of HTTP handlers. Putting such code into `kernel` would let `domain` reach infrastructure; putting it next to the contexts blurs the top level.
 - `pkg` holds "external" packages: code that could be moved to a separate repository as is and be imported back as a dependency. Such a package has a stable, documented API, its own tests, and no imports from `internal/`. Code that needs a `kernel` type or a project convention belongs to `platform`, not to `pkg`.
-- When unsure between `platform` and `pkg`, start with `platform`: moving a package to `pkg` later only requires removing its `internal/` imports.
+- When unsure between `platform` and `pkg`, start with `platform`: moving a package to `pkg` later only requires removing its `internal/` imports. The exception is a utility the core needs: it goes to `pkg` right away, since the core never imports `platform`.
 
 ## Ports
 
@@ -163,6 +165,14 @@ srv := bootstrap.NewHTTPServer(cfg.HTTP, customerhttp.New(customerSvc), billingh
 
 ```yaml
 components:
+  # shared, declared once
+  kernel:      { in: internal/kernel/** }
+  platform:    { in: internal/platform/** }
+  pkg-core:    { in: [pkg/sliceutil/**] }
+  pkg-service: { in: [pkg/clock/**, pkg/log/**] }
+  pkg-infra:   { in: [pkg/sse/**, pkg/jsonutil/**, pkg/envconfig/**] }
+
+  # repeated for each context
   billing-domain:   { in: internal/billing/domain }
   billing-ports:    { in: [internal/billing/repo/*, internal/billing/client/*] }
   billing-service:  { in: internal/billing/service }
@@ -170,12 +180,19 @@ components:
   billing-handlers: { in: internal/billing/handler/* }
 
 deps:
-  billing-domain:   { mayDependOn: [kernel] }
-  billing-ports:    { mayDependOn: [billing-domain, kernel] }
-  billing-service:  { mayDependOn: [billing-domain, billing-ports, kernel] }
-  billing-adapters: { mayDependOn: [billing-ports, billing-domain, kernel, platform, pkg] }
-  billing-handlers: { mayDependOn: [billing-service, billing-domain, kernel, platform, pkg] }
+  kernel:      { mayDependOn: [kernel, pkg-core] }
+  platform:    { mayDependOn: [platform, kernel, pkg-core, pkg-service, pkg-infra] }
+  pkg-core:    { mayDependOn: [pkg-core] }
+  pkg-service: { mayDependOn: [pkg-core, pkg-service] }
+  pkg-infra:   { mayDependOn: [pkg-core, pkg-service, pkg-infra] }
+
+  billing-domain:   { mayDependOn: [kernel, pkg-core] }
+  billing-ports:    { mayDependOn: [billing-domain, kernel, pkg-core] }
+  billing-service:  { mayDependOn: [billing-domain, billing-ports, kernel, pkg-core, pkg-service] }
+  billing-adapters: { mayDependOn: [billing-ports, billing-domain, kernel, platform, pkg-core, pkg-service, pkg-infra] }
+  billing-handlers: { mayDependOn: [billing-service, billing-domain, kernel, platform, pkg-core, pkg-service, pkg-infra] }
 ```
 
+- `pkg` is split into three components by who may import them: `pkg-core` holds utilities for any layer, `pkg-service` the clock, logging and tracing APIs, which `kernel`, `domain` and ports may not import, `pkg-infra` the rest, closed to the whole core. List the packages by name instead of a `pkg/**` glob: a new package then fails the check until someone decides which of the three it is.
 - go-arch-lint does not check the standard library. Bans such as `net/http` in the core are a depguard rule in golangci-lint; it matches files by glob (`**/internal/*/domain/**`), so the rule needs no entry per context.
 - Test files are excluded from both checks: tests may import whatever they need.
